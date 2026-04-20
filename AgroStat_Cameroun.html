@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgroStat Cameroun — Collecte & Analyse des Données Agricoles</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --green-900: #0d2b18;
+    --green-800: #1a4d2e;
+    --green-700: #225f38;
+    --green-600: #2d7a49;
+    --green-400: #4dab6b;
+    --green-200: #a8dbb9;
+    --green-100: #d4f0df;
+    --green-50:  #eef8f2;
+    --amber-600: #c07a10;
+    --amber-500: #e9970a;
+    --amber-400: #f5b237;
+    --amber-100: #fef0cc;
+    --amber-50:  #fef8e8;
+    --sand-100: #f7f3ee;
+    --sand-200: #ece5da;
+    --white: #ffffff;
+    --text-dark: #1a1a1a;
+    --text-mid: #4a5568;
+    --text-light: #718096;
+    --danger: #c53030;
+    --danger-light: #fff5f5;
+    --radius: 10px;
+    --radius-lg: 16px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.08);
+    --shadow-md: 0 4px 24px rgba(0,0,0,0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--sand-100); color: var(--text-dark); min-height: 100vh; }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, var(--green-900) 0%, var(--green-800) 60%, var(--green-700) 100%);
+    color: white; padding: 0;
+    position: relative; overflow: hidden;
+  }
+  header::before {
+    content: ''; position: absolute; top: -60px; right: -60px;
+    width: 320px; height: 320px; border-radius: 50%;
+    background: rgba(255,255,255,0.04); pointer-events: none;
+  }
+  header::after {
+    content: ''; position: absolute; bottom: -80px; left: 30%;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: rgba(245,178,55,0.08); pointer-events: none;
+  }
+  .header-inner {
+    max-width: 1200px; margin: 0 auto; padding: 28px 40px 24px;
+    display: flex; align-items: center; gap: 20px; position: relative; z-index: 1;
+  }
+  .logo-icon {
+    width: 56px; height: 56px; background: var(--amber-400);
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 28px; flex-shrink: 0;
+  }
+  .header-text h1 { font-family: 'Playfair Display', serif; font-size: 28px; letter-spacing: -0.3px; }
+  .header-text p { font-size: 13px; color: var(--green-200); margin-top: 3px; font-weight: 300; letter-spacing: 0.3px; }
+  .header-badge {
+    margin-left: auto; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 20px; padding: 6px 16px; font-size: 12px; font-weight: 500; color: var(--amber-400);
+    letter-spacing: 0.5px; white-space: nowrap;
+  }
+  nav {
+    background: var(--green-800); padding: 0 40px;
+    display: flex; gap: 4px; max-width: 1200px; margin: 0 auto;
+  }
+  .nav-tab {
+    background: none; border: none; color: var(--green-200); padding: 12px 20px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    cursor: pointer; border-bottom: 2px solid transparent; transition: all 0.2s; letter-spacing: 0.3px;
+  }
+  .nav-tab:hover { color: white; }
+  .nav-tab.active { color: var(--amber-400); border-bottom-color: var(--amber-400); }
+
+  /* ── MAIN ── */
+  main { max-width: 1200px; margin: 0 auto; padding: 32px 40px 60px; }
+
+  /* ── SECTION TITLES ── */
+  .section-title {
+    font-family: 'Playfair Display', serif; font-size: 20px;
+    color: var(--green-800); margin-bottom: 20px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title .icon { font-size: 20px; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--white); border-radius: var(--radius-lg);
+    box-shadow: var(--shadow); padding: 28px; margin-bottom: 24px;
+  }
+
+  /* ── FORM ── */
+  .form-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 18px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 12px; font-weight: 600; color: var(--text-mid); text-transform: uppercase; letter-spacing: 0.6px; }
+  .form-group input, .form-group select {
+    padding: 10px 14px; border: 1.5px solid var(--sand-200);
+    border-radius: var(--radius); font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--text-dark); background: var(--white);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form-group input:focus, .form-group select:focus {
+    outline: none; border-color: var(--green-400); box-shadow: 0 0 0 3px rgba(77,171,107,0.15);
+  }
+  .form-group input::placeholder { color: var(--text-light); }
+  .form-actions { display: flex; gap: 12px; margin-top: 20px; flex-wrap: wrap; }
+  .btn {
+    padding: 11px 24px; border-radius: var(--radius); border: none; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+    transition: transform 0.15s, box-shadow 0.15s; letter-spacing: 0.2px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: var(--green-600); color: white; }
+  .btn-primary:hover { background: var(--green-700); box-shadow: 0 4px 14px rgba(45,122,73,0.35); }
+  .btn-secondary { background: var(--amber-100); color: var(--amber-600); }
+  .btn-secondary:hover { background: #fde8a0; }
+  .btn-danger { background: var(--danger-light); color: var(--danger); padding: 6px 14px; font-size: 12px; }
+  .btn-export { background: var(--green-50); color: var(--green-700); border: 1.5px solid var(--green-200); }
+  .btn-export:hover { background: var(--green-100); }
+
+  /* ── ALERT ── */
+  .alert { padding: 12px 18px; border-radius: var(--radius); margin-bottom: 20px; font-size: 14px; font-weight: 500; display: none; }
+  .alert-success { background: var(--green-50); color: var(--green-700); border: 1px solid var(--green-200); }
+  .alert-error { background: var(--danger-light); color: var(--danger); border: 1px solid #feb2b2; }
+
+  /* ── STATS GRID ── */
+  .stats-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 24px;
+  }
+  .stat-card {
+    background: var(--sand-100); border-radius: var(--radius); padding: 16px 18px;
+    border: 1px solid var(--sand-200);
+  }
+  .stat-card .stat-label { font-size: 11px; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.7px; margin-bottom: 6px; }
+  .stat-card .stat-value { font-size: 22px; font-weight: 600; color: var(--green-800); }
+  .stat-card .stat-unit { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+  .stat-card.accent { background: var(--green-50); border-color: var(--green-200); }
+  .stat-card.accent .stat-value { color: var(--green-700); }
+
+  /* ── VAR SELECTOR ── */
+  .var-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; align-items: center; }
+  .var-btn {
+    padding: 7px 16px; border-radius: 20px; border: 1.5px solid var(--sand-200);
+    background: var(--white); font-family: 'DM Sans', sans-serif; font-size: 13px;
+    cursor: pointer; font-weight: 500; color: var(--text-mid); transition: all 0.18s;
+  }
+  .var-btn:hover { border-color: var(--green-400); color: var(--green-700); }
+  .var-btn.active { background: var(--green-600); color: white; border-color: var(--green-600); }
+  .var-label { font-size: 12px; font-weight: 600; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* ── TABLE ── */
+  .table-wrapper { overflow-x: auto; border-radius: var(--radius); border: 1px solid var(--sand-200); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  thead { background: var(--green-800); color: white; }
+  thead th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.7px; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--sand-200); transition: background 0.15s; }
+  tbody tr:hover { background: var(--green-50); }
+  tbody tr:last-child { border-bottom: none; }
+  tbody td { padding: 11px 16px; color: var(--text-dark); }
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text-light); font-size: 14px;
+  }
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; display: block; }
+
+  /* ── CHARTS ── */
+  .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+  @media (max-width: 768px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-box { background: var(--white); border-radius: var(--radius-lg); box-shadow: var(--shadow); padding: 22px; }
+  .chart-title { font-size: 13px; font-weight: 600; color: var(--text-mid); margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .chart-container { position: relative; height: 260px; }
+
+  /* ── TABS ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── BADGE ── */
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+  .badge-green { background: var(--green-100); color: var(--green-700); }
+  .badge-amber { background: var(--amber-100); color: var(--amber-600); }
+
+  /* ── FOOTER ── */
+  footer { text-align: center; padding: 20px; font-size: 12px; color: var(--text-light); border-top: 1px solid var(--sand-200); margin-top: 20px; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 768px) {
+    .header-inner { padding: 20px; flex-wrap: wrap; }
+    .header-badge { display: none; }
+    nav { padding: 0 10px; overflow-x: auto; }
+    main { padding: 20px 16px 40px; }
+    .form-grid { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ── FREQ TABLE ── */
+  .freq-table { font-size: 13px; width: 100%; border-collapse: collapse; margin-top: 10px; }
+  .freq-table th { background: var(--sand-100); padding: 8px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-light); text-transform: uppercase; }
+  .freq-table td { padding: 8px 14px; border-top: 1px solid var(--sand-200); }
+  .freq-bar { height: 6px; border-radius: 3px; background: var(--green-400); display: block; }
+
+  /* ── INTRO BANNER ── */
+  .intro-banner {
+    background: linear-gradient(135deg, var(--green-50) 0%, var(--amber-50) 100%);
+    border: 1px solid var(--sand-200); border-radius: var(--radius-lg);
+    padding: 20px 28px; margin-bottom: 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .intro-banner .icon { font-size: 36px; }
+  .intro-banner h3 { font-family: 'Playfair Display', serif; font-size: 16px; color: var(--green-800); margin-bottom: 4px; }
+  .intro-banner p { font-size: 13px; color: var(--text-mid); line-height: 1.6; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--green-200); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo-icon">🌿</div>
+    <div class="header-text">
+      <h1>AgroStat Cameroun</h1>
+      <p>Plateforme de Collecte &amp; Analyse Descriptive des Données Agro-alimentaires</p>
+    </div>
+    <div class="header-badge">TP INF232 — EC2</div>
+  </div>
+  <div style="max-width:1200px; margin:0 auto;">
+    <nav>
+      <button class="nav-tab active" onclick="showTab('collecte')">📋 Collecte</button>
+      <button class="nav-tab" onclick="showTab('donnees')">🗄️ Données</button>
+      <button class="nav-tab" onclick="showTab('analyse')">📊 Analyse</button>
+      <button class="nav-tab" onclick="showTab('visualisation')">📈 Visualisation</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════════════ ONGLET COLLECTE ══════════════════ -->
+<div id="tab-collecte" class="tab-content active">
+
+  <div class="intro-banner">
+    <div class="icon">🌾</div>
+    <div>
+      <h3>Enquête sur les Performances des Exploitations Agricoles</h3>
+      <p>Collectez les données des exploitants agricoles des dix régions du Cameroun. Les informations saisies alimentent en temps réel le tableau de bord d'analyse descriptive.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><span class="icon">📋</span> Formulaire de Saisie</div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Nom de l'exploitant *</label>
+        <input type="text" id="f_nom" placeholder="Ex : Ngono Paul" />
+      </div>
+      <div class="form-group">
+        <label>Région *</label>
+        <select id="f_region">
+          <option value="">— Sélectionner —</option>
+          <option>Adamaoua</option><option>Centre</option><option>Est</option>
+          <option>Extrême-Nord</option><option>Littoral</option><option>Nord</option>
+          <option>Nord-Ouest</option><option>Ouest</option><option>Sud</option><option>Sud-Ouest</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Type de Culture *</label>
+        <select id="f_culture">
+          <option value="">— Sélectionner —</option>
+          <option>Cacao</option><option>Café</option><option>Maïs</option>
+          <option>Manioc</option><option>Plantain</option><option>Riz</option>
+          <option>Coton</option><option>Arachide</option><option>Légumes</option><option>Autre</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Saison de Culture</label>
+        <select id="f_saison">
+          <option value="">— Sélectionner —</option>
+          <option>Grande saison sèche</option><option>Grande saison des pluies</option>
+          <option>Petite saison sèche</option><option>Petite saison des pluies</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Superficie cultivée (ha) *</label>
+        <input type="number" id="f_superficie" placeholder="Ex : 2.5" min="0" step="0.1" />
+      </div>
+      <div class="form-group">
+        <label>Production obtenue (kg) *</label>
+        <input type="number" id="f_production" placeholder="Ex : 850" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Nombre de travailleurs *</label>
+        <input type="number" id="f_travailleurs" placeholder="Ex : 4" min="1" />
+      </div>
+      <div class="form-group">
+        <label>Revenu mensuel (FCFA)</label>
+        <input type="number" id="f_revenu" placeholder="Ex : 75000" min="0" />
+      </div>
+      <div class="form-group">
+        <label>Utilisation d'intrants</label>
+        <select id="f_intrants">
+          <option value="">— Sélectionner —</option>
+          <option>Oui — engrais chimiques</option>
+          <option>Oui — engrais biologiques</option>
+          <option>Oui — mixte</option>
+          <option>Non</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Mode d'écoulement</label>
+        <select id="f_ecoulement">
+          <option value="">— Sélectionner —</option>
+          <option>Marché local</option><option>Exportation</option>
+          <option>Coopérative</option><option>Vente directe</option><option>Stockage</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" onclick="addRecord()">✔ Enregistrer la fiche</button>
+      <button class="btn btn-secondary" onclick="loadSample()">⚡ Charger des données exemples</button>
+      <button class="btn btn-export" onclick="exportCSV()">⬇ Exporter CSV</button>
+      <button class="btn btn-export" onclick="exportJSON()">⬇ Exporter JSON</button>
+    </div>
+  </div>
+
+  <!-- Compteur -->
+  <div class="stats-grid" style="margin-top:0;">
+    <div class="stat-card accent">
+      <div class="stat-label">Fiches enregistrées</div>
+      <div class="stat-value" id="cnt_total">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Régions couvertes</div>
+      <div class="stat-value" id="cnt_regions">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Cultures recensées</div>
+      <div class="stat-value" id="cnt_cultures">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Production totale</div>
+      <div class="stat-value" id="cnt_production">0</div>
+      <div class="stat-unit">kilogrammes</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ONGLET DONNÉES ══════════════════ -->
+<div id="tab-donnees" class="tab-content">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; flex-wrap:wrap; gap:12px;">
+      <div class="section-title" style="margin:0"><span class="icon">🗄️</span> Base de Données</div>
+      <div style="display:flex; gap:10px; align-items:center;">
+        <input type="text" id="searchBox" placeholder="🔍  Rechercher..." oninput="renderTable()" style="padding:8px 14px; border:1.5px solid var(--sand-200); border-radius:20px; font-size:13px; width:220px;">
+        <button class="btn btn-danger" onclick="clearAll()" style="white-space:nowrap;">🗑 Tout effacer</button>
+      </div>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Exploitant</th><th>Région</th><th>Culture</th>
+            <th>Superficie (ha)</th><th>Production (kg)</th><th>Travailleurs</th>
+            <th>Revenu (FCFA)</th><th>Saison</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="dataTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ONGLET ANALYSE ══════════════════ -->
+<div id="tab-analyse" class="tab-content">
+  <div class="card">
+    <div class="section-title"><span class="icon">📊</span> Analyse Descriptive</div>
+
+    <div class="var-selector">
+      <span class="var-label">Variable :</span>
+      <button class="var-btn active" onclick="selectVar(this,'superficie')">Superficie (ha)</button>
+      <button class="var-btn" onclick="selectVar(this,'production')">Production (kg)</button>
+      <button class="var-btn" onclick="selectVar(this,'travailleurs')">Travailleurs</button>
+      <button class="var-btn" onclick="selectVar(this,'revenu')">Revenu (FCFA)</button>
+    </div>
+
+    <div id="statsPanel">
+      <div class="empty-state"><span class="icon">📊</span>Aucune donnée disponible.<br>Commencez par saisir des fiches dans l'onglet <strong>Collecte</strong>.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><span class="icon">🔢</span> Tableau de Fréquences — Variables Qualitatives</div>
+    <div class="var-selector">
+      <span class="var-label">Variable :</span>
+      <button class="var-btn active" onclick="selectQualVar(this,'region')">Région</button>
+      <button class="var-btn" onclick="selectQualVar(this,'culture')">Culture</button>
+      <button class="var-btn" onclick="selectQualVar(this,'saison')">Saison</button>
+      <button class="var-btn" onclick="selectQualVar(this,'intrants')">Intrants</button>
+      <button class="var-btn" onclick="selectQualVar(this,'ecoulement')">Écoulement</button>
+    </div>
+    <div id="freqPanel">
+      <div class="empty-state"><span class="icon">🔢</span>Aucune donnée disponible.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ ONGLET VISUALISATION ══════════════════ -->
+<div id="tab-visualisation" class="tab-content">
+  <div class="charts-grid">
+    <div class="chart-box">
+      <div class="chart-title">Production par culture (kg)</div>
+      <div class="chart-container"><canvas id="chartCulture" role="img" aria-label="Production par type de culture"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Exploitations par région</div>
+      <div class="chart-container"><canvas id="chartRegion" role="img" aria-label="Nombre d'exploitations par région"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Distribution — Superficie cultivée</div>
+      <div class="chart-container"><canvas id="chartSuperficie" role="img" aria-label="Histogramme de la superficie cultivée"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <div class="chart-title">Distribution — Revenu mensuel</div>
+      <div class="chart-container"><canvas id="chartRevenu" role="img" aria-label="Histogramme du revenu mensuel"></canvas></div>
+    </div>
+    <div class="chart-box" style="grid-column: span 2;">
+      <div class="chart-title">Évolution de la production par fiche (kg)</div>
+      <div class="chart-container" style="height:220px;"><canvas id="chartTimeline" role="img" aria-label="Évolution de la production"></canvas></div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>AgroStat Cameroun &nbsp;|&nbsp; TP INF232 — EC2 &nbsp;|&nbsp; Application de collecte &amp; analyse descriptive des données &nbsp;|&nbsp; 2025</footer>
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  DATA STORE
+// ═══════════════════════════════════════════════════════
+let data = JSON.parse(localStorage.getItem('agrostat_data') || '[]');
+let selectedVar = 'superficie';
+let selectedQualVar = 'region';
+let charts = {};
+
+function save() { localStorage.setItem('agrostat_data', JSON.stringify(data)); }
+
+// ═══════════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════════
+function showTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'analyse') renderAnalysis();
+  if (name === 'visualisation') renderCharts();
+  if (name === 'donnees') renderTable();
+}
+
+// ═══════════════════════════════════════════════════════
+//  FORM — ADD RECORD
+// ═══════════════════════════════════════════════════════
+function addRecord() {
+  const nom = document.getElementById('f_nom').value.trim();
+  const region = document.getElementById('f_region').value;
+  const culture = document.getElementById('f_culture').value;
+  const saison = document.getElementById('f_saison').value;
+  const superficie = parseFloat(document.getElementById('f_superficie').value);
+  const production = parseFloat(document.getElementById('f_production').value);
+  const travailleurs = parseInt(document.getElementById('f_travailleurs').value);
+  const revenu = parseFloat(document.getElementById('f_revenu').value) || 0;
+  const intrants = document.getElementById('f_intrants').value;
+  const ecoulement = document.getElementById('f_ecoulement').value;
+
+  if (!nom || !region || !culture || isNaN(superficie) || isNaN(production) || isNaN(travailleurs)) {
+    showAlert('Veuillez remplir tous les champs obligatoires (*).', 'error');
+    return;
+  }
+  if (superficie <= 0 || production < 0 || travailleurs < 1) {
+    showAlert('Vérifiez les valeurs numériques (superficie > 0, production ≥ 0, travailleurs ≥ 1).', 'error');
+    return;
+  }
+
+  data.push({ id: Date.now(), nom, region, culture, saison, superficie, production, travailleurs, revenu, intrants, ecoulement });
+  save();
+  updateCounters();
+  showAlert('✔ Fiche de ' + nom + ' enregistrée avec succès !', 'success');
+  clearForm();
+}
+
+function clearForm() {
+  ['f_nom','f_superficie','f_production','f_travailleurs','f_revenu'].forEach(id => document.getElementById(id).value = '');
+  ['f_region','f_culture','f_saison','f_intrants','f_ecoulement'].forEach(id => document.getElementById(id).value = '');
+}
+
+function showAlert(msg, type) {
+  const el = document.getElementById('alertBox');
+  el.textContent = msg;
+  el.className = 'alert alert-' + type;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 4000);
+}
+
+function updateCounters() {
+  document.getElementById('cnt_total').textContent = data.length;
+  document.getElementById('cnt_regions').textContent = new Set(data.map(d => d.region)).size;
+  document.getElementById('cnt_cultures').textContent = new Set(data.map(d => d.culture)).size;
+  const prod = data.reduce((s, d) => s + d.production, 0);
+  document.getElementById('cnt_production').textContent = prod.toLocaleString('fr-FR');
+}
+
+// ═══════════════════════════════════════════════════════
+//  TABLE
+// ═══════════════════════════════════════════════════════
+function renderTable() {
+  const q = (document.getElementById('searchBox')?.value || '').toLowerCase();
+  const filtered = data.filter(d =>
+    d.nom.toLowerCase().includes(q) || d.region.toLowerCase().includes(q) || d.culture.toLowerCase().includes(q)
+  );
+  const body = document.getElementById('dataTableBody');
+  if (filtered.length === 0) {
+    body.innerHTML = '<tr><td colspan="10"><div class="empty-state"><span class="icon">🗂️</span>Aucune fiche trouvée.</div></td></tr>';
+    return;
+  }
+  body.innerHTML = filtered.map((d, i) => `
+    <tr>
+      <td><span class="badge badge-green">${i+1}</span></td>
+      <td><strong>${esc(d.nom)}</strong></td>
+      <td>${esc(d.region)}</td>
+      <td><span class="badge badge-amber">${esc(d.culture)}</span></td>
+      <td>${d.superficie.toFixed(2)}</td>
+      <td>${d.production.toLocaleString('fr-FR')}</td>
+      <td>${d.travailleurs}</td>
+      <td>${d.revenu ? d.revenu.toLocaleString('fr-FR') : '—'}</td>
+      <td>${esc(d.saison || '—')}</td>
+      <td><button class="btn btn-danger" onclick="deleteRecord(${d.id})">✕</button></td>
+    </tr>
+  `).join('');
+}
+
+function deleteRecord(id) {
+  if (!confirm('Supprimer cette fiche ?')) return;
+  data = data.filter(d => d.id !== id);
+  save(); updateCounters(); renderTable();
+}
+
+function clearAll() {
+  if (data.length === 0) return;
+  if (!confirm('Effacer TOUTES les fiches ? Cette action est irréversible.')) return;
+  data = []; save(); updateCounters(); renderTable();
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ═══════════════════════════════════════════════════════
+//  ANALYSE DESCRIPTIVE
+// ═══════════════════════════════════════════════════════
+function selectVar(btn, varName) {
+  document.querySelectorAll('#tab-analyse .var-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedVar = varName;
+  renderAnalysis();
+}
+
+function selectQualVar(btn, varName) {
+  const parent = btn.closest('.card');
+  parent.querySelectorAll('.var-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedQualVar = varName;
+  renderFreq();
+}
+
+const varLabels = { superficie: 'Superficie (ha)', production: 'Production (kg)', travailleurs: 'Nombre de travailleurs', revenu: 'Revenu mensuel (FCFA)' };
+
+function renderAnalysis() {
+  renderStats();
+  renderFreq();
+}
+
+function computeStats(vals) {
+  const n = vals.length;
+  if (n === 0) return null;
+  const sorted = [...vals].sort((a, b) => a - b);
+  const mean = vals.reduce((s, v) => s + v, 0) / n;
+  const median = n % 2 === 0 ? (sorted[n/2-1] + sorted[n/2]) / 2 : sorted[Math.floor(n/2)];
+  const variance = vals.reduce((s, v) => s + (v - mean) ** 2, 0) / n;
+  const stddev = Math.sqrt(variance);
+  const q1 = quartile(sorted, 0.25);
+  const q3 = quartile(sorted, 0.75);
+  const iqr = q3 - q1;
+  const cv = mean !== 0 ? (stddev / mean) * 100 : 0;
+  // Mode
+  const freq = {}; vals.forEach(v => { freq[v] = (freq[v] || 0) + 1; });
+  const maxF = Math.max(...Object.values(freq));
+  const modes = Object.entries(freq).filter(([,f]) => f === maxF).map(([v]) => parseFloat(v));
+  // Skewness (Pearson)
+  const skew = stddev !== 0 ? (3 * (mean - median)) / stddev : 0;
+  return { n, mean, median, modes, variance, stddev, min: sorted[0], max: sorted[n-1], q1, q3, iqr, cv, skew, range: sorted[n-1] - sorted[0], sum: vals.reduce((s,v)=>s+v,0) };
+}
+
+function quartile(sorted, q) {
+  const pos = (sorted.length - 1) * q;
+  const base = Math.floor(pos);
+  const rest = pos - base;
+  return sorted[base + 1] !== undefined ? sorted[base] + rest * (sorted[base+1] - sorted[base]) : sorted[base];
+}
+
+function fmt(v, decimals=2) { return isNaN(v) ? '—' : v.toLocaleString('fr-FR', {maximumFractionDigits: decimals}); }
+
+function renderStats() {
+  const vals = data.map(d => d[selectedVar]).filter(v => v !== undefined && v !== null && !isNaN(v) && v > 0 || v === 0);
+  const panel = document.getElementById('statsPanel');
+  if (vals.length === 0) {
+    panel.innerHTML = '<div class="empty-state"><span class="icon">📊</span>Aucune donnée disponible pour <strong>' + varLabels[selectedVar] + '</strong>.</div>';
+    return;
+  }
+  const s = computeStats(vals);
+  panel.innerHTML = `
+    <div style="font-size:13px; color:var(--text-light); margin-bottom:16px;">
+      Statistiques descriptives pour : <strong style="color:var(--green-700)">${varLabels[selectedVar]}</strong> &nbsp;·&nbsp; <strong>${s.n}</strong> observations
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card accent"><div class="stat-label">Moyenne</div><div class="stat-value">${fmt(s.mean)}</div></div>
+      <div class="stat-card accent"><div class="stat-label">Médiane</div><div class="stat-value">${fmt(s.median)}</div></div>
+      <div class="stat-card"><div class="stat-label">Mode(s)</div><div class="stat-value" style="font-size:16px">${s.modes.map(m=>fmt(m)).join(', ')}</div></div>
+      <div class="stat-card"><div class="stat-label">Écart-type</div><div class="stat-value">${fmt(s.stddev)}</div></div>
+      <div class="stat-card"><div class="stat-label">Variance</div><div class="stat-value">${fmt(s.variance)}</div></div>
+      <div class="stat-card"><div class="stat-label">Minimum</div><div class="stat-value">${fmt(s.min)}</div></div>
+      <div class="stat-card"><div class="stat-label">Maximum</div><div class="stat-value">${fmt(s.max)}</div></div>
+      <div class="stat-card"><div class="stat-label">Étendue</div><div class="stat-value">${fmt(s.range)}</div></div>
+      <div class="stat-card"><div class="stat-label">Q1 (25e pct)</div><div class="stat-value">${fmt(s.q1)}</div></div>
+      <div class="stat-card"><div class="stat-label">Q3 (75e pct)</div><div class="stat-value">${fmt(s.q3)}</div></div>
+      <div class="stat-card"><div class="stat-label">IQR</div><div class="stat-value">${fmt(s.iqr)}</div></div>
+      <div class="stat-card"><div class="stat-label">Coeff. variation</div><div class="stat-value">${fmt(s.cv,1)} %</div></div>
+      <div class="stat-card"><div class="stat-label">Asymétrie (Pearson)</div><div class="stat-value">${fmt(s.skew,3)}</div>
+        <div class="stat-unit">${s.skew > 0.5 ? 'étalée à droite' : s.skew < -0.5 ? 'étalée à gauche' : 'symétrique'}</div>
+      </div>
+      <div class="stat-card accent"><div class="stat-label">Somme totale</div><div class="stat-value">${fmt(s.sum,0)}</div></div>
+    </div>
+    <div style="margin-top:20px;">
+      <div style="font-size:12px; font-weight:600; color:var(--text-light); text-transform:uppercase; letter-spacing:0.5px; margin-bottom:10px;">Histogramme de distribution</div>
+      <div style="position:relative; height:200px;">
+        <canvas id="histCanvas" role="img" aria-label="Histogramme de ${varLabels[selectedVar]}"></canvas>
+      </div>
+    </div>
+  `;
+  renderHistogram(vals, s);
+}
+
+function renderHistogram(vals, s) {
+  const canvas = document.getElementById('histCanvas');
+  if (!canvas) return;
+  if (charts.hist) { charts.hist.destroy(); }
+  const bins = 8;
+  const step = (s.max - s.min) / bins || 1;
+  const labels = [], counts = [];
+  for (let i = 0; i < bins; i++) {
+    const lo = s.min + i * step, hi = s.min + (i + 1) * step;
+    labels.push(fmt(lo,1) + ' – ' + fmt(hi,1));
+    counts.push(vals.filter(v => v >= lo && v < hi + (i === bins-1 ? 0.001 : 0)).length);
+  }
+  charts.hist = new Chart(canvas, {
+    type: 'bar',
+    data: { labels, datasets: [{ label: varLabels[selectedVar], data: counts, backgroundColor: '#2d7a49', borderColor: '#1a4d2e', borderWidth: 1, borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+      scales: { x: { ticks: { font: { size: 10 }, maxRotation: 30 } }, y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: 'Effectif', font: { size: 11 } } } } }
+  });
+}
+
+function renderFreq() {
+  const panel = document.getElementById('freqPanel');
+  if (data.length === 0) { panel.innerHTML = '<div class="empty-state"><span class="icon">🔢</span>Aucune donnée disponible.</div>'; return; }
+  const counts = {};
+  data.forEach(d => {
+    const v = d[selectedQualVar] || '(Non renseigné)';
+    counts[v] = (counts[v] || 0) + 1;
+  });
+  const total = data.length;
+  const rows = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+  const max = rows[0][1];
+  let cumul = 0;
+  panel.innerHTML = `
+    <table class="freq-table">
+      <thead><tr><th>Modalité</th><th>Effectif</th><th>Fréquence (%)</th><th>Fréq. cumulée (%)</th><th>Distribution</th></tr></thead>
+      <tbody>${rows.map(([val, cnt]) => {
+        const pct = (cnt/total*100).toFixed(1);
+        cumul += cnt/total*100;
+        return `<tr><td><strong>${esc(val)}</strong></td><td>${cnt}</td><td>${pct} %</td><td>${cumul.toFixed(1)} %</td>
+          <td style="min-width:100px"><span class="freq-bar" style="width:${Math.round(cnt/max*100)}%; background:var(--green-${cnt===max?'600':'400'})"></span></td></tr>`;
+      }).join('')}</tbody>
+    </table>
+  `;
+}
+
+// ═══════════════════════════════════════════════════════
+//  CHARTS
+// ═══════════════════════════════════════════════════════
+const COLORS = ['#2d7a49','#e9970a','#1a4d2e','#f5b237','#4dab6b','#c07a10','#a8dbb9','#fef0cc','#0d2b18','#amber'];
+
+function renderCharts() {
+  if (data.length === 0) return;
+  renderBarCulture();
+  renderBarRegion();
+  renderHistSuperficie();
+  renderHistRevenu();
+  renderTimeline();
+}
+
+function destroyChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+function renderBarCulture() {
+  destroyChart('culture');
+  const counts = {};
+  data.forEach(d => { counts[d.culture] = (counts[d.culture] || 0) + d.production; });
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  charts.culture = new Chart(document.getElementById('chartCulture'), {
+    type: 'bar',
+    data: { labels: sorted.map(([k])=>k), datasets: [{ data: sorted.map(([,v])=>v), backgroundColor: COLORS, borderRadius: 5, borderSkipped: false }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString('fr-FR') } } } }
+  });
+}
+
+function renderBarRegion() {
+  destroyChart('region');
+  const counts = {};
+  data.forEach(d => { counts[d.region] = (counts[d.region] || 0) + 1; });
+  const sorted = Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  charts.region = new Chart(document.getElementById('chartRegion'), {
+    type: 'doughnut',
+    data: { labels: sorted.map(([k])=>k), datasets: [{ data: sorted.map(([,v])=>v), backgroundColor: COLORS, borderWidth: 2, borderColor: '#fff' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { font: { size: 11 }, padding: 8 } } } }
+  });
+}
+
+function makeHist(vals, bins=7) {
+  if (vals.length === 0) return { labels: [], counts: [] };
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const step = (max - min) / bins || 1;
+  const labels = [], counts = [];
+  for (let i = 0; i < bins; i++) {
+    const lo = min + i * step, hi = min + (i+1)*step;
+    labels.push(lo.toFixed(0));
+    counts.push(vals.filter(v => v >= lo && v < hi + (i===bins-1?0.001:0)).length);
+  }
+  return { labels, counts };
+}
+
+function renderHistSuperficie() {
+  destroyChart('sup');
+  const vals = data.map(d=>d.superficie).filter(v=>v>0);
+  const { labels, counts } = makeHist(vals);
+  charts.sup = new Chart(document.getElementById('chartSuperficie'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Superficie (ha)', data: counts, backgroundColor: '#2d7a49', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'ha' } }, y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+function renderHistRevenu() {
+  destroyChart('rev');
+  const vals = data.map(d=>d.revenu).filter(v=>v>0);
+  const { labels, counts } = makeHist(vals);
+  charts.rev = new Chart(document.getElementById('chartRevenu'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Revenu (FCFA)', data: counts, backgroundColor: '#e9970a', borderRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { title: { display: true, text: 'FCFA' } }, y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+function renderTimeline() {
+  destroyChart('timeline');
+  charts.timeline = new Chart(document.getElementById('chartTimeline'), {
+    type: 'line',
+    data: { labels: data.map((d,i)=>`F${i+1} – ${d.nom.split(' ')[0]}`), datasets: [{
+      label: 'Production (kg)', data: data.map(d=>d.production),
+      borderColor: '#2d7a49', backgroundColor: 'rgba(45,122,73,0.1)',
+      pointBackgroundColor: '#e9970a', pointBorderColor: '#fff', pointRadius: 5,
+      tension: 0.4, fill: true
+    }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { callback: v => v.toLocaleString('fr-FR') } } } }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  EXPORT
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  if (data.length === 0) { alert('Aucune donnée à exporter.'); return; }
+  const headers = ['ID','Nom','Région','Culture','Saison','Superficie_ha','Production_kg','Travailleurs','Revenu_FCFA','Intrants','Écoulement'];
+  const rows = data.map(d => [d.id,d.nom,d.region,d.culture,d.saison,d.superficie,d.production,d.travailleurs,d.revenu,d.intrants,d.ecoulement].join(';'));
+  const csv = [headers.join(';'), ...rows].join('\n');
+  download('AgroStat_Donnees.csv', 'text/csv;charset=utf-8;', '\uFEFF' + csv);
+}
+
+function exportJSON() {
+  if (data.length === 0) { alert('Aucune donnée à exporter.'); return; }
+  download('AgroStat_Donnees.json', 'application/json', JSON.stringify(data, null, 2));
+}
+
+function download(filename, type, content) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([content], { type }));
+  link.download = filename; link.click();
+}
+
+// ═══════════════════════════════════════════════════════
+//  SAMPLE DATA
+// ═══════════════════════════════════════════════════════
+function loadSample() {
+  if (data.length > 0 && !confirm('Des données existent déjà. Ajouter quand même les données exemples ?')) return;
+  const sample = [
+    {nom:'Mbarga Jean',region:'Centre',culture:'Cacao',saison:'Grande saison des pluies',superficie:3.5,production:1200,travailleurs:5,revenu:85000,intrants:'Oui — engrais biologiques',ecoulement:'Exportation'},
+    {nom:'Fofana Aminatou',region:'Ouest',culture:'Café',saison:'Grande saison sèche',superficie:2.0,production:650,travailleurs:3,revenu:55000,intrants:'Non',ecoulement:'Coopérative'},
+    {nom:'Bello Hamadou',region:'Nord',culture:'Coton',saison:'Petite saison des pluies',superficie:8.0,production:3200,travailleurs:12,revenu:120000,intrants:'Oui — engrais chimiques',ecoulement:'Marché local'},
+    {nom:'Ngué Marie',region:'Littoral',culture:'Plantain',saison:'Petite saison sèche',superficie:1.5,production:920,travailleurs:2,revenu:45000,intrants:'Non',ecoulement:'Vente directe'},
+    {nom:'Ateba Clément',region:'Centre',culture:'Manioc',saison:'Grande saison des pluies',superficie:2.8,production:2800,travailleurs:4,revenu:62000,intrants:'Oui — mixte',ecoulement:'Marché local'},
+    {nom:'Zourmba Alice',region:'Adamaoua',culture:'Maïs',saison:'Grande saison des pluies',superficie:5.0,production:2100,travailleurs:7,revenu:90000,intrants:'Oui — engrais chimiques',ecoulement:'Exportation'},
+    {nom:'Simo Patrick',region:'Ouest',culture:'Plantain',saison:'Petite saison des pluies',superficie:1.0,production:480,travailleurs:2,revenu:32000,intrants:'Non',ecoulement:'Marché local'},
+    {nom:'Nkemeni Grace',region:'Sud',culture:'Cacao',saison:'Grande saison des pluies',superficie:4.2,production:1680,travailleurs:6,revenu:105000,intrants:'Oui — engrais biologiques',ecoulement:'Exportation'},
+    {nom:'Djomo Pierre',region:'Est',culture:'Maïs',saison:'Grande saison sèche',superficie:3.0,production:1350,travailleurs:4,revenu:70000,intrants:'Non',ecoulement:'Stockage'},
+    {nom:'Oumarou Sali',region:'Extrême-Nord',culture:'Arachide',saison:'Grande saison des pluies',superficie:6.5,production:1950,travailleurs:9,revenu:95000,intrants:'Non',ecoulement:'Marché local'},
+    {nom:'Tabi Emmanuel',region:'Sud-Ouest',culture:'Riz',saison:'Grande saison des pluies',superficie:4.0,production:2400,travailleurs:8,revenu:130000,intrants:'Oui — engrais chimiques',ecoulement:'Exportation'},
+    {nom:'Mendo Sophie',region:'Nord-Ouest',culture:'Légumes',saison:'Petite saison des pluies',superficie:0.8,production:320,travailleurs:2,revenu:28000,intrants:'Non',ecoulement:'Vente directe'},
+    {nom:'Keumo Joël',region:'Littoral',culture:'Manioc',saison:'Grande saison sèche',superficie:2.2,production:1760,travailleurs:3,revenu:48000,intrants:'Oui — engrais biologiques',ecoulement:'Marché local'},
+    {nom:'Ahmadou Dewa',region:'Adamaoua',culture:'Coton',saison:'Grande saison des pluies',superficie:10.0,production:4200,travailleurs:15,revenu:180000,intrants:'Oui — engrais chimiques',ecoulement:'Exportation'},
+    {nom:'Mbassi Lucie',region:'Centre',culture:'Café',saison:'Petite saison sèche',superficie:1.8,production:540,travailleurs:3,revenu:42000,intrants:'Non',ecoulement:'Coopérative'},
+  ];
+  sample.forEach(s => data.push({ id: Date.now() + Math.random(), ...s }));
+  save(); updateCounters();
+  showAlert('✔ 15 fiches exemples chargées avec succès !', 'success');
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+updateCounters();
+</script>
+</body>
+</html>
